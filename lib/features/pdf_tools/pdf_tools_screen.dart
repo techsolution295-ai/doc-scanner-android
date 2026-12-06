@@ -105,10 +105,13 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
   // ---------------------------------------------------------------------------
 
   Future<void> _handleAction(PdfToolAction action) async {
-    await AdService.instance.showSelectInterstitialThen(() async {
-      if (!mounted) return;
-      await _runAction(action);
-    });
+    await AdService.instance.showSelectInterstitialThen(
+      () async {
+        if (!mounted) return;
+        await _runAction(action);
+      },
+      context: context,
+    );
   }
 
   Future<void> _runAction(PdfToolAction action) async {

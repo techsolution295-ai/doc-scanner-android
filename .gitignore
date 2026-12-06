@@ -42,3 +42,21 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Signing keys and machine-local secrets — never commit
+*.jks
+*.keystore
+*.p12
+*.p8
+*.pem
+**/key.properties
+**/local.properties
+.env
+.env.*
+!.env.example
+
+# Local build output
+**/.gradle/
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/ephemeral/

@@ -20,11 +20,6 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen> {
   static const Color _background = Color(0xFFF7FAFF);
 
-  static const Duration _maxSplashBudget = Duration(seconds: 8);
-  static const Duration _minBeforeAd = Duration(seconds: 3);
-  static const Duration _minWhenNoAd = Duration(seconds: 5);
-  static const Duration _postAdSplash = Duration(seconds: 2);
-
   @override
   void initState() {
     super.initState();
@@ -41,41 +36,10 @@ class _SplashScreenState extends State<SplashScreen> {
     });
   }
 
-  Duration _remainingBudget(Stopwatch stopwatch) {
-    final remaining = _maxSplashBudget - stopwatch.elapsed;
-    return remaining > Duration.zero ? remaining : Duration.zero;
-  }
-
   Future<void> _navigateNext() async {
-    final stopwatch = Stopwatch()..start();
     final docsFuture = context.read<DocumentProvider>().ensureLoaded();
-
-    await Future<void>.delayed(_minBeforeAd);
-    if (!mounted) return;
-
-    final remainingForAd = _remainingBudget(stopwatch);
-    final adShown = remainingForAd > Duration.zero
-        ? await AppOpenAdManager.instance.showAdIfAvailable(
-            loadTimeout: remainingForAd,
-          )
-        : false;
-    if (!mounted) return;
-
-    if (adShown) {
-      final budget = _remainingBudget(stopwatch);
-      final postAdWait = _postAdSplash < budget ? _postAdSplash : budget;
-      if (postAdWait > Duration.zero) {
-        await Future<void>.delayed(postAdWait);
-      }
-    } else {
-      final noAdTarget = _minWhenNoAd - stopwatch.elapsed;
-      if (noAdTarget > Duration.zero) {
-        final budget = _remainingBudget(stopwatch);
-        final waitForNoAd = noAdTarget < budget ? noAdTarget : budget;
-        if (waitForNoAd > Duration.zero) {
-          await Future<void>.delayed(waitForNoAd);
-        }
-      }
+    if (!context.read<SettingsProvider>().isPremium) {
+      await AppOpenAdManager.instance.showWhenReady(const Duration(seconds: 8));
     }
     if (!mounted) return;
 

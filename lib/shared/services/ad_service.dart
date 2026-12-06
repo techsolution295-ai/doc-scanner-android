@@ -1,7 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+import '../widgets/app_loader.dart';
+import 'fullscreen_ad_cover.dart';
 
 /// Banner and interstitial ads.
 /// Debug builds use Google's test units. Release builds use the live units.
@@ -13,10 +17,10 @@ class AdService {
   static const _testBannerId = 'ca-app-pub-3940256099942544/6300978111';
   static const _testInterstitialId = 'ca-app-pub-3940256099942544/1033173712';
   static const _testAppOpenId = 'ca-app-pub-3940256099942544/9257395921';
-  static const _productionBannerId = 'ca-app-pub-8476267163759140/8133329745';
+  static const _productionBannerId = 'ca-app-pub-8476267163759140/8392278603';
   static const _productionInterstitialId =
-      'ca-app-pub-8476267163759140/1413762747';
-  static const _productionAppOpenId = 'ca-app-pub-8476267163759140/9970909613';
+      'ca-app-pub-8476267163759140/9526443051';
+  static const _productionAppOpenId = 'ca-app-pub-8476267163759140/3139951928';
 
   String get bannerAdUnitId => kDebugMode ? _testBannerId : _productionBannerId;
 
@@ -84,20 +88,35 @@ class AdService {
 
   /// Home and tool selects. Pro members skip the ad and continue.
   Future<void> showSelectInterstitialThen(
-    Future<void> Function() action,
-  ) async {
+    Future<void> Function() action, {
+    BuildContext? context,
+  }) async {
     if (_isPro() || _isShowingInterstitial) {
       await action();
       return;
     }
 
-    if (_interstitialAd == null) {
-      _loadInterstitial();
-      final deadline = DateTime.now().add(const Duration(seconds: 4));
-      while (_interstitialAd == null && DateTime.now().isBefore(deadline)) {
-        if (!_isLoadingInterstitial) _loadInterstitial();
-        await Future<void>.delayed(const Duration(milliseconds: 250));
+    final preparing = DateTime.now();
+    if (context != null && context.mounted) {
+      AppLoader.show(context, message: 'Loading content…', compact: true);
+    }
+    try {
+      if (_interstitialAd == null) {
+        _loadInterstitial();
+        final deadline = DateTime.now().add(const Duration(seconds: 4));
+        while (_interstitialAd == null && DateTime.now().isBefore(deadline)) {
+          if (!_isLoadingInterstitial) _loadInterstitial();
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        }
       }
+
+      const minLoader = Duration(milliseconds: 700);
+      final waited = DateTime.now().difference(preparing);
+      if (waited < minLoader) {
+        await Future<void>.delayed(minLoader - waited);
+      }
+    } finally {
+      await AppLoader.close();
     }
 
     final ad = _interstitialAd;
@@ -130,8 +149,16 @@ class AdService {
 
     _interstitialAd = null;
     _isShowingInterstitial = true;
-    ad.show();
-    await completer.future;
+    FullscreenAdCover.instance.hold();
+    try {
+      try {
+        await ad.setImmersiveMode(true);
+      } catch (_) {}
+      ad.show();
+      await completer.future;
+    } finally {
+      FullscreenAdCover.instance.release();
+    }
     try {
       await action();
     } finally {

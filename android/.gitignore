@@ -13,6 +13,4 @@ key.properties
 **/*.keystore
 **/*.jks
 
-# This app's upload key is tracked so the Play signing key is not lost.
-!key.properties
-!app/upload-keystore.jks
+# Upload key stays on this machine only. Do not force-add it.

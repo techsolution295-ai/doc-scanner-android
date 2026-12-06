@@ -17,6 +17,7 @@ import '../shared/providers/document_provider.dart';
 import '../shared/providers/settings_provider.dart';
 import '../shared/services/ad_service.dart';
 import '../shared/services/app_open_ad_service.dart';
+import '../shared/services/fullscreen_ad_cover.dart';
 import '../shared/services/document_service.dart';
 import '../shared/services/pro_purchase_service.dart';
 
@@ -34,9 +35,46 @@ class SmartDocScannerApp extends StatelessWidget {
           themeMode: ThemeMode.light,
           initialRoute: RouteNames.splash,
           onGenerateRoute: AppRoutes.onGenerateRoute,
+          builder: (context, child) {
+            return ListenableBuilder(
+              listenable: FullscreenAdCover.instance,
+              builder: (context, _) {
+                return _StillFrameBehindAd(
+                  freeze: FullscreenAdCover.instance.showing,
+                  child: child ?? const SizedBox.shrink(),
+                );
+              },
+            );
+          },
         );
       },
     );
+  }
+}
+
+/// Holds the last screen metrics while a full-screen ad is open, so the
+/// page behind the ad does not jump when the system bars move.
+class _StillFrameBehindAd extends StatefulWidget {
+  const _StillFrameBehindAd({required this.freeze, required this.child});
+
+  final bool freeze;
+  final Widget child;
+
+  @override
+  State<_StillFrameBehindAd> createState() => _StillFrameBehindAdState();
+}
+
+class _StillFrameBehindAdState extends State<_StillFrameBehindAd> {
+  MediaQueryData? _resting;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = MediaQuery.of(context);
+    if (!widget.freeze) {
+      _resting = current;
+      return widget.child;
+    }
+    return MediaQuery(data: _resting ?? current, child: widget.child);
   }
 }
 

@@ -30,10 +30,13 @@ void _openAfterAd(
   BuildContext context,
   FutureOr<void> Function(BuildContext context) action,
 ) {
-  AdService.instance.showSelectInterstitialThen(() async {
-    if (!context.mounted) return;
-    await action(context);
-  });
+  AdService.instance.showSelectInterstitialThen(
+    () async {
+      if (!context.mounted) return;
+      await action(context);
+    },
+    context: context,
+  );
 }
 
 class HomeScreen extends StatefulWidget {
@@ -55,10 +58,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openScanner() {
-    AdService.instance.showSelectInterstitialThen(() async {
-      if (!mounted) return;
-      ScanFlow.startDocumentScan(context);
-    });
+    AdService.instance.showSelectInterstitialThen(
+      () async {
+        if (!mounted) return;
+        ScanFlow.startDocumentScan(context);
+      },
+      context: context,
+    );
   }
 
   void _setNav(HomeNavItem item) {

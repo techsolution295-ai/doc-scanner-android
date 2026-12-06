@@ -18,7 +18,11 @@ class AppLoader {
   static BuildContext? _dialogContext;
 
   /// Shows a non-dismissible loading dialog. Safe to call once at a time.
-  static void show(BuildContext context, {String message = 'Please wait…'}) {
+  static void show(
+    BuildContext context, {
+    String message = 'Please wait…',
+    bool compact = false,
+  }) {
     if (_isShowing) return;
     _isShowing = true;
     final ready = Completer<void>();
@@ -28,7 +32,7 @@ class AppLoader {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withValues(alpha: 0.45),
+      barrierColor: Colors.black.withValues(alpha: compact ? 0.28 : 0.45),
       useRootNavigator: true,
       builder: (dialogContext) {
         _dialogContext = dialogContext;
@@ -39,7 +43,11 @@ class AppLoader {
         }
         return PopScope(
           canPop: false,
-          child: Center(child: AppLoaderCard(message: message)),
+          child: Center(
+            child: compact
+                ? _SmallLoader(message: message)
+                : AppLoaderCard(message: message),
+          ),
         );
       },
     ).whenComplete(() {
@@ -49,11 +57,14 @@ class AppLoader {
     });
   }
 
+  /// Hides the loader without a [BuildContext]. Safe after an async gap.
+  static Future<void> close() => hide(null);
+
   /// Hides the loader dialog if one is open.
   ///
   /// Completes only after the dialog route itself is popped, so the next
   /// screen is not pushed on top of a loader that never closes.
-  static Future<void> hide(BuildContext context) async {
+  static Future<void> hide(BuildContext? context) async {
     if (!_isShowing) return;
     final ready = _dialogReady?.future;
     if (ready != null) {
@@ -69,7 +80,7 @@ class AppLoader {
       Navigator.of(dialogContext).pop();
       return;
     }
-    if (!context.mounted) return;
+    if (context == null || !context.mounted) return;
     final navigator = Navigator.of(context, rootNavigator: true);
     if (navigator.canPop()) navigator.pop();
   }
@@ -98,6 +109,49 @@ class AppLoader {
       }
       return null;
     }
+  }
+}
+
+/// Small spinner and one line of text for a short wait, such as an ad.
+class _SmallLoader extends StatelessWidget {
+  const _SmallLoader({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const AppSpinner(size: 18),
+            const SizedBox(width: 10),
+            Text(
+              message,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

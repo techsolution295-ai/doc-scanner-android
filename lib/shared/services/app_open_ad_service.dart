@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'ad_service.dart';
+import 'fullscreen_ad_cover.dart';
 
 /// Splash app-open ad. Pro members never see it.
 class AppOpenAdManager {
@@ -72,6 +73,10 @@ class AppOpenAdManager {
     return _loadCompleter!.future;
   }
 
+  Future<bool> showWhenReady(Duration timeout) {
+    return showAdIfAvailable(loadTimeout: timeout);
+  }
+
   Future<bool> showAdIfAvailable({Duration? loadTimeout}) async {
     if (_isProUser || _isShowing) return false;
 
@@ -103,8 +108,16 @@ class AppOpenAdManager {
       },
     );
 
-    _appOpenAd!.show();
-    await completer.future;
+    FullscreenAdCover.instance.hold();
+    try {
+      try {
+        await _appOpenAd!.setImmersiveMode(true);
+      } catch (_) {}
+      _appOpenAd!.show();
+      await completer.future;
+    } finally {
+      FullscreenAdCover.instance.release();
+    }
     return didShow;
   }
 
